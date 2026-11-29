@@ -14,7 +14,11 @@ unmaintained = "all"
 unsound = "all"
 yanked = "deny"
 unused-ignored-advisory = "deny"
-ignore = []
+ignore = [
+    # chrono is unmaintained. oauth2 5.0.0 (the latest release) depends on
+    # it, and no chrono-free oauth2 release exists. STACK.md §13 exception.
+    { id = "RUSTSEC-2026-0543", reason = "chrono through oauth2 5.0.0; no maintained release; STACK.md §13" },
+]
 
 [licenses]
 # Permissive licences only. Add a licence only after a review of its terms.

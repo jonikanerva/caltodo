@@ -27,7 +27,7 @@ axum = { version = "=0.8.9", default-features = false, features = ["form", "http
 base64 = { version = "=0.23.1", default-features = false, features = ["alloc"] }
 # Parses form bodies and query strings like the Node server. Already in the
 # graph through reqwest.
-form_urlencoded = { version = "=1.2.2", default-features = false, features = ["std"] }
+form_urlencoded = { version = "=1.2.3", default-features = false, features = ["std"] }
 futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
 # The request type of the OAuth client interface. Already in the graph
 # through axum and reqwest.
@@ -39,7 +39,7 @@ getrandom = { version = "=0.4.3", default-features = false, features = ["std"] }
 hmac = { version = "=0.13.0", default-features = false }
 # Time. The bundled time zone database makes the zone rules independent of
 # the host files (STACK.md §10).
-jiff = { version = "=0.2.45", default-features = false, features = ["std", "tzdb-bundle-always"] }
+jiff = { version = "=0.2.46", default-features = false, features = ["std", "tzdb-bundle-always"] }
 # The Jiff wrapper types for SQLx: the civil `timestamp` columns and
 # `timestamptz`.
 jiff-sqlx = { version = "=0.2.2", default-features = false, features = ["postgres"] }
@@ -48,11 +48,11 @@ oauth2 = { version = "=5.0.0", default-features = false }
 reqwest = { version = "=0.13.5", default-features = false, features = ["form", "json", "query", "rustls"] }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.154"
-sha2 = { version = "=0.11.1", default-features = false }
+sha2 = { version = "=0.11.2", default-features = false }
 # SQLx must use the same rustls crypto provider as reqwest (aws-lc-rs). Two
 # providers in one binary leave rustls without a process default, and rustls
 # then panics when SQLx builds a certificate verifier (`sslmode=verify-ca`).
-sqlx = { version = "=0.9.0", default-features = false, features = ["json", "macros", "migrate", "postgres", "runtime-tokio", "tls-rustls-aws-lc-rs"] }
+sqlx = { version = "=0.9.1", default-features = false, features = ["json", "macros", "migrate", "postgres", "runtime-tokio", "tls-rustls-aws-lc-rs"] }
 # Constant-time comparison of the CSRF token.
 subtle = { version = "=2.6.1", default-features = false, features = ["std"] }
 thiserror = "=2.0.21"
@@ -67,7 +67,7 @@ tower-sessions = { version = "=0.15.0", default-features = false, features = ["a
 tracing = { version = "=0.1.44", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "=0.3.23", default-features = false, features = ["registry", "std"] }
 # The random request id of each request (`v4`).
-uuid = { version = "=1.29.2", default-features = false, features = ["std", "v4"] }
+uuid = { version = "=1.29.3", default-features = false, features = ["std", "v4"] }
 # The OpenAPI 3.1 document of the `/api` routes (contract/openapi.json).
 utoipa = { version = "=6.0.0", default-features = false, features = ["macros", "preserve_order"] }
 utoipa-axum = "=0.3.0"
