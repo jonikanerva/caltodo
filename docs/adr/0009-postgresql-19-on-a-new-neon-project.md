@@ -16,7 +16,7 @@ The production database uses only the extension `plpgsql`. The data is small (tw
 1. Create the Neon project `noisy-boat-56267745` (PostgreSQL 19, `aws-eu-central-1`, database `neondb`, role `neondb_owner`, compute 0.25–2 CU like the previous project) in the same organization.
 2. Move the data with the `STACK.md` §15 Data move procedure: a fresh copy with `pg_dump` and `pg_restore` 19.0, equal row counts and content checksums, the switch of `DATABASE_URL`, and the checksum check of the source after Railway removes the previous deployment.
 3. Rename the old project to `caltodo-18` and the new project to `caltodo`, so `VISION.md` and `STACK.md` keep the name `caltodo` for the live database.
-4. Keep `caltodo-18` as the rollback database. The owner decides when to delete it.
+4. Delete `caltodo-18` right after the release checks of the move (owner decision 2026-11-29). No copy of the personal data stays in the old project.
 5. Test and development use the image `postgres:19.0`, pinned by digest in `mise.toml`.
 
 ## Alternatives
@@ -28,11 +28,11 @@ The production database uses only the extension `plpgsql`. The data is small (tw
 
 - No application code changes. `mise run verify` passes on PostgreSQL 19 without a change.
 - The data move has a short interval in which the previous deployment can still write to the old project. The checksum check of the source finds such a write.
-- The old project stays until the owner deletes it. It uses no compute while it receives no queries.
+- After the deletion of `caltodo-18`, the only restore path is the history window of 6 hours of the new project (`STACK.md` §5).
 
 ## Cost of reversal
 
-Low while `caltodo-18` exists: switch `DATABASE_URL` back and set the test image to `postgres:18.7`. Every write after the switch then needs a copy back. After the deletion of `caltodo-18`, a reversal needs a new PostgreSQL 18 project and a data move.
+Medium. After the deletion of `caltodo-18`, a reversal needs a new PostgreSQL 18 project, a data move, and the test image `postgres:18.7`.
 
 ## Reassessment condition
 
