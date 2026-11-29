@@ -15,7 +15,7 @@ Unlike the mastofeed data, the caltodo data is not regenerable. It holds the use
 
 ## Decision
 
-1. The service uses the Neon project `caltodo` as its database. The service stays on Railway.
+1. The service uses the Neon project `caltodo` as its database. The service stays on Railway. Update of 2026-11-29: ADR 0009 moves the data to a new Neon project with PostgreSQL 19, named `caltodo`.
 2. The service connects to the direct Neon endpoint with `sslmode=verify-full`. It does not use the Neon pooler.
 3. The pool opens no connection by itself (SQLx default `min_connections` 0). An idle connection in the pool does not keep the compute active: the compute suspends after 5 minutes without queries (`STACK.md` §5 Compute time).
 4. A fresh copy (`pg_dump` and `pg_restore`, `STACK.md` §15 Data move) moves the data right before the switch of `DATABASE_URL`, outside the job times. The row counts of every table must match. After Railway removes the previous deployment, the content checksums of the Railway tables must equal the checksums of the copy, so no write between the copy and the switch is lost.
