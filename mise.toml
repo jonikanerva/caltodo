@@ -10,7 +10,7 @@ idiomatic_version_file_enable_tools = ["rust"]
 
 [tools]
 node = "26.13.1"
-pnpm = "12.21.0"
+pnpm = "12.23.0"
 gitleaks = "8.30.1"
 # Release binary; mise checks the SHA-256 of the aqua registry.
 cargo-deny = "0.20.2"
@@ -20,7 +20,7 @@ cargo-deny = "0.20.2"
 # attestation. The project publishes no checksum file.
 "github:Boshen/cargo-shear" = "1.14.1"
 # Built from crates.io with the locked dependency versions of the release.
-"cargo:sqlx-cli" = { version = "0.9.0", default-features = false, features = "postgres,rustls", locked = true }
+"cargo:sqlx-cli" = { version = "0.9.1", default-features = false, features = "postgres,rustls", locked = true }
 
 # The local PostgreSQL servers run in Apple `container` (STACK.md §1, ADR
 # 0006 and 0008). scripts/db.sh owns their lifecycle: one development
@@ -30,7 +30,7 @@ cargo-deny = "0.20.2"
 # digest pins the multi-platform image index; the tag is for people. Change
 # the version only here.
 [env]
-CALTODO_PG_IMAGE = "docker.io/library/postgres:18.7@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc"
+CALTODO_PG_IMAGE = "docker.io/library/postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328"
 
 [tasks.setup]
 description = "Install the pinned tools, the locked dependencies, and the Playwright browser"
