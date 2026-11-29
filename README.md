@@ -68,7 +68,7 @@ A web-based todo application that uses Google Calendar as its backend storage. T
 
 1. **mise**: `brew install mise`, then activate it in your shell (see the mise documentation).
 2. **rustup**: `brew install rustup`, then `rustup-init`. `rust-toolchain.toml` selects the Rust version.
-3. **Apple container** 1.0 or later (Apple silicon) for the local PostgreSQL containers: install the package from [github.com/apple/container](https://github.com/apple/container/releases), then run `container system start` once. The Mac needs no PostgreSQL installation.
+3. **Apple container** 1.0 or later (Apple silicon) for the local PostgreSQL containers: install the package from [github.com/apple/container](https://github.com/apple/container/releases). The database tasks start its service. The Mac needs no PostgreSQL installation.
 4. **Google Cloud Project**
    - Go to [Google Cloud Console](https://console.cloud.google.com/)
    - Create a new project
@@ -113,7 +113,8 @@ The app will be available at `http://localhost:5000`. Vite sends `/api` and `/ac
 - `mise run lint` - Clippy, Oxlint, and the TypeScript type checks
 - `mise run build` - Export the API contract, generate the client, build the web app and the release server
 - `mise run test` - Rust tests, Vitest, and the Playwright journeys
-- `mise run verify` - The full quality gate; run it before each commit
+- `mise run light` - The fast check for development: format check, lint, script tests, contract check, and the tests that need no database
+- `mise run verify` - The full quality gate; it runs once for each version to merge (`DOCTRINE.md` P6 and P9)
 - `mise run db:migrate`, `db:info`, `db:psql` - The development database of this checkout
 - `mise run db:start`, `db:stop` - Optional: keep the development database running, and stop it
 - `mise run db:dump -- FILE`, `db:restore -- FILE`, `db:clone -- DIR`, `db:reset` - Development data (restore, clone, and reset replace the development database and keep a backup in `.tmp/db/backups/`)
