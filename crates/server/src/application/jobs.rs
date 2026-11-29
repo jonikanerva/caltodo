@@ -57,11 +57,11 @@ impl Job {
 /// saving gap runs at the first instant after the gap.
 #[must_use]
 pub fn next_run(now: Timestamp, zone: &TimeZone, time: Time) -> Timestamp {
-    let local = now.to_zoned(zone.clone());
+    let local = now.to_zoned_datetime(zone.clone());
     let mut date = local.date();
     // Two days are enough: today, or tomorrow when today's run has passed.
     for _ in 0..3 {
-        if let Ok(run) = date.to_datetime(time).to_zoned(zone.clone())
+        if let Ok(run) = date.to_datetime(time).to_zoned_datetime(zone.clone())
             && run.timestamp() > now
         {
             return run.timestamp();

@@ -39,10 +39,10 @@ getrandom = { version = "=0.4.3", default-features = false, features = ["std"] }
 hmac = { version = "=0.13.0", default-features = false }
 # Time. The bundled time zone database makes the zone rules independent of
 # the host files (STACK.md §10).
-jiff = { version = "=0.2.46", default-features = false, features = ["std", "tzdb-bundle-always"] }
+jiff = { version = "=1.0.3", default-features = false, features = ["std", "tzdb-bundle-always"] }
 # The Jiff wrapper types for SQLx: the civil `timestamp` columns and
 # `timestamptz`.
-jiff-sqlx = { version = "=0.2.2", default-features = false, features = ["postgres"] }
+jiff-sqlx = { version = "=1.0.0", default-features = false, features = ["postgres"] }
 # The Google OAuth 2.0 authorization code flow with PKCE (ADR 0002).
 oauth2 = { version = "=5.0.0", default-features = false }
 reqwest = { version = "=0.13.5", default-features = false, features = ["form", "json", "query", "rustls"] }

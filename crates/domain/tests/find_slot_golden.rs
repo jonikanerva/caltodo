@@ -135,7 +135,7 @@ fn oracle(case: &Case) -> Option<Slot> {
     let search_end = ts(case.search_end_ms);
     let mut candidate = round_to_quarter_hour(ts(case.start_ms));
     while candidate < search_end {
-        let local = candidate.to_zoned(schedule.zone.clone());
+        let local = candidate.to_zoned_datetime(schedule.zone.clone());
         let minutes = i64::from(local.hour()) * 60 + i64::from(local.minute());
         let weekday = !matches!(local.weekday(), Weekday::Saturday | Weekday::Sunday);
         let end = candidate + duration;

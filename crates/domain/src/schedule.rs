@@ -104,7 +104,7 @@ pub fn find_slot(
     let mut current = round_to_quarter_hour(start);
 
     while current < search_end {
-        let local = current.to_zoned(schedule.zone.clone());
+        let local = current.to_zoned_datetime(schedule.zone.clone());
         let date = local.date();
         let next = if matches!(local.weekday(), Weekday::Saturday | Weekday::Sunday) {
             work_start_on(date.tomorrow().ok()?, schedule)?
@@ -152,7 +152,7 @@ pub fn find_slot(
 fn work_start_on(date: Date, schedule: &WorkSchedule) -> Option<Timestamp> {
     let start_hour = i8::try_from(schedule.start_hour.get()).ok()?;
     date.at(start_hour, 0, 0, 0)
-        .to_zoned(schedule.zone.clone())
+        .to_zoned_datetime(schedule.zone.clone())
         .ok()
         .map(|zoned| zoned.timestamp())
 }

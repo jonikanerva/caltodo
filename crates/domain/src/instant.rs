@@ -26,7 +26,7 @@ pub fn parse(text: &str) -> Option<Timestamp> {
 /// Formats like `Date.prototype.toISOString`.
 #[must_use]
 pub fn to_iso(instant: Timestamp) -> String {
-    let utc = to_millis(instant).to_zoned(TimeZone::UTC);
+    let utc = to_millis(instant).to_zoned_datetime(TimeZone::UTC);
     let year = i32::from(utc.year());
     let year_text = if (0..=9999).contains(&year) {
         format!("{year:04}")

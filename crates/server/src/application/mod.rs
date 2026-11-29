@@ -19,7 +19,7 @@ pub mod tasks;
 use std::sync::Arc;
 
 use jiff::tz::TimeZone;
-use jiff::{Span, Timestamp, Zoned};
+use jiff::{Span, Timestamp, ZonedDateTime};
 
 use crate::db::{Store, StoreError};
 use crate::security::RandomUnavailable;
@@ -46,7 +46,7 @@ impl Services {
     /// `date.setDate(date.getDate() + days)` on the Node server.
     #[must_use]
     pub fn add_days(&self, instant: Timestamp, days: i64) -> Timestamp {
-        let zoned: Zoned = instant.to_zoned(self.process_zone.clone());
+        let zoned: ZonedDateTime = instant.to_zoned_datetime(self.process_zone.clone());
         zoned
             .checked_add(Span::new().days(days))
             .map_or(instant, |moved| moved.timestamp())
