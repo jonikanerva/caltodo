@@ -45,7 +45,8 @@ run = [
 ]
 
 # `dev`, `db:migrate`, `test`, `test:e2e`, `sqlx:*`, and `verify` start and
-# stop their servers themselves. The other db: tasks are optional tools.
+# stop their servers themselves, and start a stopped service of Apple
+# `container`. The other db: tasks are optional tools.
 [tasks."db:start"]
 description = "Keep the development PostgreSQL of this checkout running until db:stop"
 run = "scripts/db.sh start"
@@ -126,6 +127,29 @@ fi
 ''',
 ]
 
+[tasks.light]
+description = "The fast check for development: the static checks and the tests that need no network, container, or database; it does not replace verify"
+run = [
+  { task = "format-check" },
+  { task = "lint" },
+  { task = "scripts:check" },
+  { task = "contract:check" },
+  # The `integration` and `lifecycle` test binaries of the server need the
+  # database of `mise run test`. The `vectors` tests of `integration` need
+  # none, so they run here.
+  "cargo nextest run --workspace --locked -E 'not (binary(integration) | binary(lifecycle)) | (binary(integration) & test(/^vectors::/))'",
+  "cargo test --doc --workspace --locked",
+  "pnpm --recursive --if-present run test",
+]
+
+[tasks."scripts:check"]
+description = "The syntax check of scripts/, and the lock test and the service start test of scripts/db.sh; no container"
+run = [
+  "for script in scripts/*; do bash -n \"$script\"; done",
+  "scripts/db-lock-test.sh",
+  "scripts/db-service-test.sh",
+]
+
 [tasks."sqlx:check"]
 description = "Fail when the SQLx query metadata (.sqlx) differs from the queries and the migrations"
 run = "scripts/db.sh with-test-db -- scripts/db.sh sqlx check"
@@ -184,11 +208,12 @@ run = [
 ]
 
 [tasks.test]
-description = "The lock test of scripts/db.sh, then nextest, the doc tests, Vitest in every TypeScript package, and the browser journeys"
+description = "The lock test and the service start test of scripts/db.sh, then nextest, the doc tests, Vitest in every TypeScript package, and the browser journeys"
 # One temporary test server for all steps: --share lets the nested test:e2e
 # use it. A separate run gets its own server.
 run = [
   "scripts/db-lock-test.sh",
+  "scripts/db-service-test.sh",
   "scripts/db.sh with-test-db --share -- mise run test:steps",
 ]
 

@@ -22,11 +22,13 @@ Preferred communication style: simple, everyday language.
 - `mise run lint` - Clippy, Oxlint, and the TypeScript type checks
 - `mise run build` - Contract export, client generation, web build, and the release server
 - `mise run test` - Nextest, doctests, Vitest, and the Playwright journeys
+- `mise run light` - The fast check: format check, lint, script tests, contract check, and the tests that need no database
 - `mise run verify` - The full quality gate (format check, lint, SQLx check, contract check, secret and dependency scans, build, and tests)
 
 ## Before Committing
 
-- Run `mise run verify`
+- Run `mise run light` and the tests of the parts that you changed (`STACK.md` §3)
+- The full `mise run verify` runs once for each version to merge; `DOCTRINE.md` P6 and P9 state who runs it
 - Keep commits focused: one holistic change per commit; split unrelated fixes
 
 ## Design Guidelines
