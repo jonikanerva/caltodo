@@ -7,13 +7,13 @@
 
 PostgreSQL 19.0 was released on 2026-11-19. `DOCTRINE.md` P7 keeps infrastructure on its latest stable release, and test and production on the same major version. Production ran PostgreSQL 18.7 in the Neon project `caltodo` (`misty-hill-56882852`, ADR 0007). The owner approved the upgrade on 2026-11-29.
 
-Neon supports PostgreSQL 19 as a stable version. A Neon project has one major version. A major upgrade needs a new project and a data move. The Neon Free plan allows 100 projects and gives each project 100 CU-hours a month, so a second project adds no cost.
+Neon lists PostgreSQL 19 as a supported version, without a preview label. A Neon project has one major version. A major upgrade needs a new project and a data move. The Neon Free plan allows 100 projects and gives each project 100 CU-hours a month, so a second project adds no cost.
 
 The production database uses only the extension `plpgsql`. The data is small (two users on 2026-11-29).
 
 ## Decision
 
-1. Create the Neon project `noisy-boat-56267745` (PostgreSQL 19, `aws-eu-central-1`, database `neondb`, role `neondb_owner`) in the same organization.
+1. Create the Neon project `noisy-boat-56267745` (PostgreSQL 19, `aws-eu-central-1`, database `neondb`, role `neondb_owner`, compute 0.25–2 CU like the previous project) in the same organization.
 2. Move the data with the `STACK.md` §15 Data move procedure: a fresh copy with `pg_dump` and `pg_restore` 19.0, equal row counts and content checksums, the switch of `DATABASE_URL`, and the checksum check of the source after Railway removes the previous deployment.
 3. Rename the old project to `caltodo-18` and the new project to `caltodo`, so `VISION.md` and `STACK.md` keep the name `caltodo` for the live database.
 4. Keep `caltodo-18` as the rollback database. The owner decides when to delete it.
