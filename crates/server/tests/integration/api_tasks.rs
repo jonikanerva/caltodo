@@ -484,7 +484,7 @@ fn patches(app: &TestApp) -> Vec<String> {
 }
 
 /// Issue #5 item 5: one invalid task among valid tasks stops the whole
-/// request before the first change (DOCTRINE P5).
+/// request before the first change (STACK.md §2.2).
 #[sqlx::test(migrator = "caltodo::db::MIGRATOR")]
 async fn a_reorder_with_one_invalid_task_changes_nothing(pool: PgPool) {
     let (app, client) = ready(pool).await;
