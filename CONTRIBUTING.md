@@ -28,7 +28,7 @@ Preferred communication style: simple, everyday language.
 ## Before Committing
 
 - Run `mise run light` and the tests of the parts that you changed (`STACK.md` §3)
-- The full `mise run verify` runs once for each version to merge; `DOCTRINE.md` P6 and P9 state who runs it
+- The full `mise run verify` runs once for each version to merge; `DOCTRINE.md` Checks states who runs it
 - Keep commits focused: one holistic change per commit; split unrelated fixes
 
 ## Design Guidelines
