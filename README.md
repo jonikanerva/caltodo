@@ -114,7 +114,7 @@ The app will be available at `http://localhost:5000`. Vite sends `/api` and `/ac
 - `mise run build` - Export the API contract, generate the client, build the web app and the release server
 - `mise run test` - Rust tests, Vitest, and the Playwright journeys
 - `mise run light` - The fast check for development: format check, lint, script tests, contract check, and the tests that need no database
-- `mise run verify` - The full quality gate; it runs once for each version to merge (`DOCTRINE.md` P6 and P9)
+- `mise run verify` - The full quality gate; it runs once for each version to merge (`DOCTRINE.md` Checks)
 - `mise run db:migrate`, `db:info`, `db:psql` - The development database of this checkout
 - `mise run db:start`, `db:stop` - Optional: keep the development database running, and stop it
 - `mise run db:dump -- FILE`, `db:restore -- FILE`, `db:clone -- DIR`, `db:reset` - Development data (restore, clone, and reset replace the development database and keep a backup in `.tmp/db/backups/`)
