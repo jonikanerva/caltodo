@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Test of the service start of scripts/db.sh with a stub `container` on PATH.
-# No real container starts, and the real service gets no call.
+# Test of the container tool check of scripts/db.sh with stubs of `container`
+# and `docker` on PATH. No real container starts, and the real tools get no
+# call.
 #
 # This file is the same in caltodo, mastofeed, and spot-price.
 #
@@ -11,6 +12,9 @@
 # 3. A service that a sandbox blocks: no start, and the failure names the
 #    sandbox.
 # 4. A start that fails: the failure shows the output of the start.
+# 5. Without `container`: the script uses Docker.
+# 6. A Docker that does not answer: the failure shows its output.
+# 7. No container tool: the failure names both tools.
 #
 # Each case runs for `setup` and for `require_container`, the check of every
 # other command.
@@ -64,7 +68,20 @@ case $1 in
 esac
 exit 0
 STUB
-chmod +x "$work/bin/container"
+# The stub `docker`. STUB_SERVICE is `running` or `broken`.
+mkdir "$work/docker" "$work/tools"
+cat >"$work/docker/docker" <<'STUB'
+#!/bin/sh
+echo "docker $*" >>"$STUB_LOG"
+[ "$STUB_SERVICE" = running ] || { echo "stub: no daemon" >&2; exit 1; }
+[ "$1" != version ] || echo 29.0.0
+STUB
+chmod +x "$work/bin/container" "$work/docker/docker"
+# The PATH of the cases without `container`: only the tools of the script, so
+# that an installed `container` stays out of sight.
+for tool in bash cut dirname env git sed shasum; do
+  ln -s "$(command -v "$tool")" "$work/tools/$tool"
+done
 
 failed=0
 fail() {
@@ -73,13 +90,15 @@ fail() {
   failed=1
 }
 
-run() { # $1 = setup | require, $2 = state of the service; the status of the run
+# $1 = setup | require, $2 = state of the service, $3 = PATH; the status of
+# the run.
+run() {
   : >"$log"
   rm -f "$work/started"
   local command=("$SCRIPTS/db.sh" setup)
   [ "$1" = setup ] || command=("$0" require)
   # Standard input has text: a start that waits for an answer fails the stub.
-  PATH="$work/bin:$PATH" STUB_LOG="$log" STUB_SERVICE="$2" STUB_STARTED="$work/started" \
+  PATH="${3:-$work/bin:$PATH}" STUB_LOG="$log" STUB_SERVICE="$2" STUB_STARTED="$work/started" \
     "${command[@]}" >"$out" 2>&1 <<<"y"
 }
 
@@ -106,7 +125,18 @@ for entry in setup require; do
   grep -q "start --enable-kernel-install' failed: stub: no kernel" "$out" ||
     fail "$entry, failed start: the failure does not show the output of the start"
   if grep -q 'sandbox blocks' "$out"; then fail "$entry, failed start: the failure names the sandbox"; fi
+
+  run "$entry" running "$work/docker:$work/tools" || fail "$entry, Docker: the command failed"
+  grep -q '^docker version' "$log" || fail "$entry, Docker: the script did not use Docker"
+  grep -q "$passed" "$out" || fail "$entry, Docker: the command did not continue"
+
+  if run "$entry" broken "$work/docker:$work/tools"; then fail "$entry, broken Docker: the command passed"; fi
+  grep -q 'Docker does not answer: stub: no daemon' "$out" ||
+    fail "$entry, broken Docker: the failure does not show its output"
+
+  if run "$entry" running "$work/tools"; then fail "$entry, no tool: the command passed"; fi
+  grep -q 'Apple container.*Docker' "$out" || fail "$entry, no tool: the failure does not name both tools"
 done
 
 [ "$failed" = 0 ] || exit 1
-echo "db-service-test: 8 cases passed"
+echo "db-service-test: 14 cases passed"

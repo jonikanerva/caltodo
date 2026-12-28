@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Local PostgreSQL in Apple containers.
+# Local PostgreSQL in containers: Apple `container` when it is installed (the
+# Mac), else Docker (Linux). An installed tool that does not work is a
+# failure, not a reason to use the other one.
 #
 # This file is the same in caltodo, mastofeed, and spot-price. Keep it
 # byte-identical: put every project difference in scripts/db-project.sh.
 #
-# The Mac has no PostgreSQL install. Each database server is a container of
+# The machine needs no PostgreSQL install. Each database server is a container of
 # the image in <ENV>_PG_IMAGE (mise.toml). There are two kinds:
 #
 # - Dev server: one per worktree. It keeps its data in a named volume and uses
@@ -103,19 +105,23 @@ DEV_NAME="$DB_PROJECT-dev-$WORKTREE_ID"
 # earlier version of this script and holds major version 18.
 DEV_VOLUME="$DB_PROJECT-dev-$WORKTREE_ID-pg$MAJOR"
 dev_volume_resolve() {
-  if [ "$MAJOR" = 18 ] && ! container volume inspect "$DEV_VOLUME" >/dev/null 2>&1 &&
-    container volume inspect "$DB_PROJECT-dev-$WORKTREE_ID" >/dev/null 2>&1; then
+  if [ "$MAJOR" = 18 ] && ! "$RUNTIME" volume inspect "$DEV_VOLUME" >/dev/null 2>&1 &&
+    "$RUNTIME" volume inspect "$DB_PROJECT-dev-$WORKTREE_ID" >/dev/null 2>&1; then
     DEV_VOLUME="$DB_PROJECT-dev-$WORKTREE_ID"
   fi
 }
-# Resource limits of one server (one lightweight VM each).
+# The program that runs the servers. `container` and `docker` take the same
+# arguments for `run`, `exec`, `logs`, `stop`, `volume create`, and `volume
+# inspect`; the functions below hold the differences.
+if command -v container >/dev/null; then RUNTIME=container; else RUNTIME=docker; fi
+# Resource limits of one server (with Apple `container`, one lightweight VM each).
 CPUS="$(env_value DB_CPUS 2)"
 MEMORY="$(env_value DB_MEMORY 1G)"
-# At most this many test servers run at the same time on this Mac, over all
+# At most this many test servers run at the same time on this machine, over all
 # worktrees of this repository. A run waits for a free slot.
 MAX_TEST="$(env_value DB_MAX_TEST 4)"
 # A lock or a slot wait stops after 2 hours (0.5 s steps). One verify can
-# take longer than 10 minutes on a loaded Mac.
+# take longer than 10 minutes on a loaded machine.
 WAIT_LIMIT=14400
 # TLS (DB_TLS=1): a self-signed X.509 v3 certificate made in the container.
 # A key from a bind mount would have the owner and mode of macOS; PostgreSQL
@@ -130,9 +136,14 @@ die() {
 }
 
 require_container() {
-  command -v container >/dev/null ||
-    die "the Apple container tool is missing; install it from https://github.com/apple/container/releases"
-  ensure_service
+  local output
+  if [ "$RUNTIME" = container ]; then
+    ensure_service
+    return
+  fi
+  command -v docker >/dev/null ||
+    die "no container tool. On macOS, install Apple container from https://github.com/apple/container/releases. On Linux, install Docker."
+  output="$(docker version --format '{{.Server.Version}}' 2>&1)" || die "Docker does not answer: $output"
 }
 
 # An agent sandbox that blocks the XPC service of the tool gives a
@@ -255,6 +266,19 @@ unlock() { rm -r -f "${1:?}"; }
 # Lines: name state role worktree owner port run repo path major, separated
 # by tabs. An empty field is "-": `read` merges adjacent tabs.
 list_servers() {
+  if [ "$RUNTIME" = docker ]; then
+    local p="$DB_PROJECT"
+    # Every state other than running counts as stopped, as with Apple
+    # `container`. Ports looks like "127.0.0.1:20001->5432/tcp".
+    docker ps --all --no-trunc --filter "label=$p.role" --format "{{.Names}}\t{{.State}}\t{{.Label \"$p.role\"}}\t{{.Label \"$p.worktree\"}}\t{{.Label \"$p.owner\"}}\t{{.Ports}}\t{{.Label \"$p.run\"}}\t{{.Label \"$p.repo\"}}\t{{.Label \"$p.path\"}}\t{{.Label \"$p.major\"}}" |
+      awk 'BEGIN { FS = OFS = "\t" } {
+        if ($2 != "running") $2 = "stopped"
+        sub(/->5432.*/, "", $6); sub(/.*:/, "", $6)
+        for (i = 1; i <= NF; i++) if ($i == "") $i = "-"
+        print
+      }'
+    return
+  fi
   container list --all --format json | python3 -c '
 import json, sys
 p = sys.argv[1] + "."
@@ -275,6 +299,12 @@ for c in json.load(sys.stdin):
 # Lines: name role worktree owner path, separated by tabs, for each volume
 # with a role label of this project. An empty field is "-".
 list_volumes() {
+  if [ "$RUNTIME" = docker ]; then
+    local p="$DB_PROJECT"
+    docker volume ls --filter "label=$p.role" --format "{{.Name}}\t{{.Label \"$p.role\"}}\t{{.Label \"$p.worktree\"}}\t{{.Label \"$p.owner\"}}\t{{.Label \"$p.path\"}}" |
+      awk 'BEGIN { FS = OFS = "\t" } { for (i = 1; i <= NF; i++) if ($i == "") $i = "-"; print }'
+    return
+  fi
   container volume list --format json | python3 -c '
 import json, sys
 p = sys.argv[1] + "."
@@ -298,13 +328,23 @@ field() { # $1 = line, $2 = field number; "-" becomes empty
   [ "$value" = "-" ] || printf '%s' "$value"
 }
 
+delete_volume() { # $1 = name
+  if [ "$RUNTIME" = docker ]; then docker volume rm "$1"; else container volume delete "$1"; fi
+}
+
 # Delete a container and confirm that it is gone. A failed delete is not
 # fatal: the next clean-up tries again.
 remove_server() { # $1 = name
   local attempt
   for attempt in 1 2 3; do
-    container delete --force "$1" >/dev/null 2>&1 || true
-    container inspect "$1" >/dev/null 2>&1 || return 0
+    if [ "$RUNTIME" = docker ]; then
+      # --volumes deletes only anonymous volumes; the dev volume has a name.
+      docker rm --force --volumes "$1" >/dev/null 2>&1 || true
+      docker container inspect "$1" >/dev/null 2>&1 || return 0
+    else
+      container delete --force "$1" >/dev/null 2>&1 || true
+      container inspect "$1" >/dev/null 2>&1 || return 0
+    fi
     sleep 1
   done
   say "could not delete $1; the next clean-up tries again"
@@ -344,11 +384,13 @@ run_server() {
   else
     image_args=("$IMAGE" postgres)
   fi
+  # Docker has no --progress and prints no progress with --detach.
+  [ "$RUNTIME" = docker ] || run_args+=(--progress none)
   mkdir -p "$STATE"
   log="$STATE/run-$name.log"
   for attempt in $(seq 1 20); do
     port=$((DB_PORT_MIN + RANDOM % DB_PORT_SPAN))
-    if container run --detach --progress none --name "$name" --cpus "$CPUS" --memory "$MEMORY" \
+    if "$RUNTIME" run --detach --name "$name" --cpus "$CPUS" --memory "$MEMORY" \
       --publish "127.0.0.1:$port:5432" ${run_args[@]+"${run_args[@]}"} \
       "${image_args[@]}" ${pg_args[@]+"${pg_args[@]}"} >"$log" 2>&1; then
       rm -f "$log"
@@ -356,10 +398,10 @@ run_server() {
       return 0
     fi
     remove_server "$name"
-    if ! grep -q "Address already in use" "$log"; then
+    if ! grep -qiE "address already in use|port is already allocated" "$log"; then
       cat "$log" >&2
       rm -f "$log"
-      die "container run failed for $name"
+      die "$RUNTIME run failed for $name"
     fi
   done
   rm -f "$log"
@@ -386,7 +428,7 @@ host_silent() { # $1 = port
 }
 
 ready_inside() { # $1 = name
-  container exec "$1" pg_isready --quiet --host=127.0.0.1 --username=postgres 2>/dev/null
+  "$RUNTIME" exec "$1" pg_isready --quiet --host=127.0.0.1 --username=postgres 2>/dev/null
 }
 
 # Wait until the final server accepts TCP connections in the container and
@@ -407,14 +449,14 @@ ready_within() { # $1 = name, $2 = port; true when ready within 60 s
 
 wait_ready() { # $1 = name, $2 = port
   ready_within "$1" "$2" && return 0
-  container logs "$1" >&2 2>/dev/null || true
+  "$RUNTIME" logs "$1" >&2 2>/dev/null || true
   die "server $1 did not become ready in 60 s"
 }
 
 psql_in() { # $1 = name, $2 = database, then psql arguments
   local name="$1" database="$2"
   shift 2
-  container exec "$name" psql --quiet --no-psqlrc --username=postgres --dbname="$database" \
+  "$RUNTIME" exec "$name" psql --quiet --no-psqlrc --username=postgres --dbname="$database" \
     --tuples-only --no-align -v ON_ERROR_STOP=1 "$@"
 }
 
@@ -513,7 +555,7 @@ clean_up_servers() {
     [ -e "$COMMON/kept/$name" ] && continue
     say "removing the abandoned $role server $name"
     remove_server "$name"
-    container volume delete "$name" >/dev/null 2>&1 || true
+    delete_volume "$name" >/dev/null 2>&1 || true
   done < <(list_servers)
   while IFS=$'\t' read -r name role worktree owner path; do
     if [ "$role" = dev ]; then
@@ -524,14 +566,14 @@ clean_up_servers() {
       [ "$path" != "-" ] || path="$(remembered_path "$worktree")"
       worktree_gone "$path" || case "$gone_ids" in *" $worktree "*) ;; *) continue ;; esac
       say "removing the dev volume $name and its data (worktree ${path#-} is gone)"
-      container volume delete "$name" >/dev/null 2>&1 || true
+      delete_volume "$name" >/dev/null 2>&1 || true
       continue
     fi
     [ "$owner" != "-" ] && ! owner_alive "$owner" || continue
     [ -e "$COMMON/kept/$name" ] && continue
     [ -n "$(server_line "$name")" ] && continue
     say "removing the abandoned $role volume $name"
-    container volume delete "$name" >/dev/null 2>&1 || true
+    delete_volume "$name" >/dev/null 2>&1 || true
   done < <(list_volumes)
 }
 
@@ -560,8 +602,8 @@ dev_ensure_locked() {
   dev_password >/dev/null
   password="$(cat "$STATE/dev-password")"
   dev_labels
-  if ! container volume inspect "$DEV_VOLUME" >/dev/null 2>&1; then
-    container volume create "${DEV_LABELS[@]}" "$DEV_VOLUME" >/dev/null
+  if ! "$RUNTIME" volume inspect "$DEV_VOLUME" >/dev/null 2>&1; then
+    "$RUNTIME" volume create "${DEV_LABELS[@]}" "$DEV_VOLUME" >/dev/null
   fi
   line="$(server_line "$DEV_NAME")"
   state="$(field "$line" 2)"
@@ -591,7 +633,7 @@ dev_ensure_locked() {
     # A container that does not run is created again (on a new port); the
     # data stays in the volume. A stop first lets a running PostgreSQL shut
     # down cleanly.
-    container stop "$DEV_NAME" >/dev/null 2>&1 || true
+    "$RUNTIME" stop "$DEV_NAME" >/dev/null 2>&1 || true
     remove_server "$DEV_NAME"
     line=""
   fi
@@ -639,7 +681,7 @@ dev_release() {
 # caller holds the dev lock.
 dev_remove() {
   dev_volume_resolve
-  container stop "$DEV_NAME" >/dev/null 2>&1 || true
+  "$RUNTIME" stop "$DEV_NAME" >/dev/null 2>&1 || true
   remove_server "$DEV_NAME"
   say "dev server stopped: $DEV_NAME (the data stays in volume $DEV_VOLUME)"
 }
@@ -729,7 +771,7 @@ cmd_psql() {
   # A TTY only for a terminal, so `db:psql -- -c 'SQL'` also works in scripts.
   [ -t 0 ] && [ -t 1 ] && terminal=(--interactive --tty)
   dev_acquire
-  container exec "${terminal[@]}" "$DEV_NAME" \
+  "$RUNTIME" exec "${terminal[@]}" "$DEV_NAME" \
     psql --username=postgres --dbname="$DB_DEV_DATABASE" "$@" || status=$?
   exit $status
 }
@@ -744,7 +786,7 @@ dev_is_empty() {
 # Explicit returns: a caller in an `||` or `if` context turns `set -e` off
 # inside this function.
 dump_to() { # $1 = container, $2 = file
-  container exec "$1" pg_dump --username=postgres --format=custom --dbname="$DB_DEV_DATABASE" >"$2.partial" || {
+  "$RUNTIME" exec "$1" pg_dump --username=postgres --format=custom --dbname="$DB_DEV_DATABASE" >"$2.partial" || {
     rm -f "$2.partial"
     return 1
   }
@@ -767,7 +809,7 @@ dev_replace() {
 }
 
 restore_stream() { # standard input = a pg_dump custom-format archive
-  container exec --interactive "$DEV_NAME" pg_restore --username=postgres --dbname="$DB_DEV_DATABASE" \
+  "$RUNTIME" exec --interactive "$DEV_NAME" pg_restore --username=postgres --dbname="$DB_DEV_DATABASE" \
     --exit-on-error --single-transaction --no-owner --no-privileges
 }
 
@@ -795,8 +837,8 @@ cmd_clone() { # $1 = source worktree
   source_root="$(cd "$source" && pwd -P)"
   [ "$source_root" != "$DB_ROOT" ] || die "the source is this worktree"
   source_id="$(worktree_id "$source_root")"
-  container volume inspect "$DB_PROJECT-dev-$source_id-pg$MAJOR" >/dev/null 2>&1 ||
-    { [ "$MAJOR" = 18 ] && container volume inspect "$DB_PROJECT-dev-$source_id" >/dev/null 2>&1; } ||
+  "$RUNTIME" volume inspect "$DB_PROJECT-dev-$source_id-pg$MAJOR" >/dev/null 2>&1 ||
+    { [ "$MAJOR" = 18 ] && "$RUNTIME" volume inspect "$DB_PROJECT-dev-$source_id" >/dev/null 2>&1; } ||
     die "$source_root has no dev data of PostgreSQL $MAJOR"
   mkdir -p "$STATE"
   file="$STATE/clone-$$.dump"
@@ -894,7 +936,7 @@ test_exit() {
     if [ "$keep" = always ] || { [ "$keep" = failed ] && [ $status -ne 0 ]; }; then
       mkdir -p "$COMMON/kept" "$STATE/logs"
       echo "$DB_ROOT" >"$COMMON/kept/$TEST_NAME"
-      container logs "$TEST_NAME" >"$STATE/logs/$TEST_NAME.log" 2>&1 || true
+      "$RUNTIME" logs "$TEST_NAME" >"$STATE/logs/$TEST_NAME.log" 2>&1 || true
       say "kept $TEST_NAME: DATABASE_URL=$TEST_URL"
       say "server log: .tmp/db/logs/$TEST_NAME.log; remove with: mise run db:gc"
     else
@@ -945,7 +987,7 @@ cmd_with_test_db() {
   # --no-dotenv: never read a .env file.
   DATABASE_URL="$TEST_URL" sqlx migrate run --no-dotenv --source "$ROOT/migrations" >/dev/null
   say "test server ready: $TEST_NAME on 127.0.0.1:$SERVER_PORT"
-  export "${DB_ENV}_DB_CONTAINER=$TEST_NAME" DATABASE_URL="$TEST_URL"
+  export "${DB_ENV}_DB_CONTAINER=$TEST_NAME" "${DB_ENV}_DB_RUNTIME=$RUNTIME" DATABASE_URL="$TEST_URL"
   if [ $share -eq 1 ]; then
     export "${DB_ENV}_DB_SHARE=1" "${DB_ENV}_TEST_DATABASE_URL=$TEST_URL"
   else
@@ -974,14 +1016,14 @@ cmd_gc() {
     [ "$role" != dev ] && [ "$worktree" = "$WORKTREE_ID" ] && [ -e "$COMMON/kept/$name" ] || continue
     say "removing the kept $role server $name"
     remove_server "$name"
-    container volume delete "$name" >/dev/null 2>&1 || true
+    delete_volume "$name" >/dev/null 2>&1 || true
     rm -f "$COMMON/kept/$name"
   done < <(list_servers)
   # Markers of servers that no longer exist.
   for marker in "$COMMON"/kept/*; do
     [ -e "$marker" ] || continue
     name="$(basename "$marker")"
-    [ -n "$(server_line "$name")" ] || container volume inspect "$name" >/dev/null 2>&1 ||
+    [ -n "$(server_line "$name")" ] || "$RUNTIME" volume inspect "$name" >/dev/null 2>&1 ||
       rm -f "$marker"
   done
 }
@@ -1006,8 +1048,13 @@ cmd_sqlx() { # $1 = prepare | check
 
 cmd_setup() {
   local version
-  command -v container >/dev/null ||
-    die "the Apple container tool is missing; install it from https://github.com/apple/container/releases"
+  if [ "$RUNTIME" = docker ]; then
+    require_container
+    say "docker $(docker version --format '{{.Server.Version}}')"
+    docker pull --quiet "$IMAGE" >/dev/null
+    say "image ready: $IMAGE"
+    return
+  fi
   version="$(container --version | sed -E 's/.*version ([0-9.]+).*/\1/')"
   case "$version" in
     0.*) die "container $version is too old; version 1.0.0 or later is required" ;;

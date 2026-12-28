@@ -62,13 +62,15 @@ A web-based todo application that uses Google Calendar as its backend storage. T
 - Operations: `/healthz`, `/readyz`, `/version`
 - CSRF: send `X-CSRF-Token` from `/api/auth/user` on every request that is not GET
 
-## Local Development Setup (macOS)
+## Local Development Setup (macOS and Linux)
 
 ### Prerequisites
 
-1. **mise**: `brew install mise`, then activate it in your shell (see the mise documentation).
-2. **rustup**: `brew install rustup`, then `rustup-init`. `rust-toolchain.toml` selects the Rust version.
-3. **Apple container** 1.0 or later (Apple silicon) for the local PostgreSQL containers: install the package from [github.com/apple/container](https://github.com/apple/container/releases). The database tasks start its service. The Mac needs no PostgreSQL installation.
+1. **mise**: `brew install mise` on macOS, or [mise.jdx.dev](https://mise.jdx.dev/getting-started.html) on Linux, then activate it in your shell (see the mise documentation).
+2. **rustup**: `brew install rustup`, then `rustup-init` on macOS, or [rustup.rs](https://rustup.rs) on Linux. `rust-toolchain.toml` selects the Rust version.
+3. A container tool for the local PostgreSQL containers. The database tasks use Apple `container` when it is installed, else Docker. The machine needs no PostgreSQL installation.
+   - macOS (Apple silicon): **Apple container** 1.0 or later, the package from [github.com/apple/container](https://github.com/apple/container/releases). The database tasks start its service.
+   - Linux: **Docker** that your user can call without `sudo`, and `python3` and `shasum`.
 4. **Google Cloud Project**
    - Go to [Google Cloud Console](https://console.cloud.google.com/)
    - Create a new project
@@ -124,7 +126,7 @@ The app will be available at `http://localhost:5000`. Vite sends `/api` and `/ac
 
 ### Local databases
 
-You do not start or stop a database yourself. Each checkout (worktree) has its own development PostgreSQL container and volume: `mise run dev` starts it and stops it at exit. Each test run (`mise run test`, `test:e2e`, `sqlx:check`, `verify`) starts its own temporary PostgreSQL container and deletes it at the end. So two checkouts, or two test runs in one checkout, do not share a database. `scripts/db.sh` manages the containers; use the mise tasks, not your own `container` commands. `STACK.md` §1 has the details.
+You do not start or stop a database yourself. Each checkout (worktree) has its own development PostgreSQL container and volume: `mise run dev` starts it and stops it at exit. Each test run (`mise run test`, `test:e2e`, `sqlx:check`, `verify`) starts its own temporary PostgreSQL container and deletes it at the end. So two checkouts, or two test runs in one checkout, do not share a database. `scripts/db.sh` manages the containers; use the mise tasks, not your own `container` or `docker` commands. `STACK.md` §1 has the details.
 
 - The volume keeps the development data between runs.
 - Each task first deletes the test containers of ended runs and the development data of removed checkouts. Before you move a checkout, run `mise run db:dump -- FILE`.

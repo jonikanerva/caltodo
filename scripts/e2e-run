@@ -23,7 +23,7 @@ mkdir -p "$run_dir"
 pnpm --filter @caltodo/web exec vite build --outDir "$run_dir/web" --emptyOutDir --logLevel warn
 cargo build --release --locked -p caltodo --example e2e_server
 
-container exec "$CALTODO_DB_CONTAINER" psql --host 127.0.0.1 --username postgres \
+"$CALTODO_DB_RUNTIME" exec "$CALTODO_DB_CONTAINER" psql --host 127.0.0.1 --username postgres \
   --dbname postgres --quiet --set ON_ERROR_STOP=1 --command "CREATE DATABASE $database"
 
 # A free port from the system. Another process can take it before the server
