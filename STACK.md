@@ -62,9 +62,9 @@ repo/
 
 ### Frontend
 
-- **Language:** TypeScript 7.0.2 (catalog). The API-client generator keeps a scoped TypeScript 6.0.3 dependency (§13).
+- **Language:** TypeScript 7.1.2 (catalog). The API-client generator keeps a scoped TypeScript 6.0.3 dependency (§13).
 - **`tsconfig.base.json`:** `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noPropertyAccessFromIndexSignature`, `useUnknownInCatchVariables`, `verbatimModuleSyntax`, `moduleDetection: "force"`. The generated client directory has one scoped exception (§13).
-- **Lint:** Oxlint 1.95.0 `--type-aware --deny-warnings` with `oxlint-tsgolint` 7.0.2009 and `.oxlintrc.json`: the strict type-aware TypeScript rules, the React hook rules, and the import restrictions of §0.
+- **Lint:** Oxlint 1.99.0 `--type-aware --deny-warnings` with `oxlint-tsgolint` 7.1.2000 and `.oxlintrc.json`: the strict type-aware TypeScript rules, the React hook rules, and the import restrictions of §0.
 - **Build-time runtime:** Node.js 26.15.1. Node runs the web build, the TypeScript tests, and the generator. The production image contains no Node.
 - **Package manager:** pnpm 12.31.0 workspaces (`web`, `packages/*`, `e2e`), committed `pnpm-lock.yaml`, frozen-lockfile installs. `pmOnFail: error`, `minimumReleaseAge: 1440` (one day), and `minimumReleaseAgeStrict: true`.
 
