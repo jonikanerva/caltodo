@@ -13,7 +13,7 @@ The owner also develops on a Linux machine. Apple `container` does not exist the
 1. `scripts/db.sh` uses Apple `container` when it is installed, else Docker. The Mac keeps its behaviour. An installed tool that does not work is a failure, not a reason to use the other one. The telemetry project has the same rule.
 2. The names, labels, limits, volumes, clean-up, and commands are the same with both tools. A few functions in `scripts/db.sh` hold the differences.
 3. `scripts/checkout-lock` takes a kernel lock (`flock`) through Python, which `scripts/db.sh` already needs. It works on macOS and Linux, and no stale lock can stay.
-4. The byte-identical rule of ADR 0008 stays: mastofeed and spot-price get the same `scripts/db.sh` and tests.
+4. The byte-identical rule of ADR 0008 stays: `scripts/db.sh` and its tests are the files that spot-price (PR 219) and mastofeed (PR 39) merged.
 
 ## Alternatives
 
