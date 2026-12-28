@@ -2,8 +2,9 @@
 # checkout-lock NAME -- COMMAND: run COMMAND while this checkout holds the lock
 # NAME. The lock protects a step that writes shared files of one checkout
 # (STACK.md §3): the build outputs. Other checkouts have their own locks. The
-# kernel releases the lock when this script ends. macOS has no flock(1), so
-# Python takes the lock on the descriptor of this shell.
+# kernel releases the lock when COMMAND and its children end, also after a
+# signal. macOS has no flock(1), so Python takes the lock on the descriptor of
+# this shell.
 set -euo pipefail
 [ $# -ge 3 ] && [ "$2" = "--" ] || {
   echo "usage: checkout-lock NAME -- COMMAND" >&2
@@ -23,6 +24,5 @@ except BlockingIOError:
     print(f"checkout-lock: waiting for {sys.argv[1]}", file=sys.stderr)
     fcntl.flock(9, fcntl.LOCK_EX)
 PY
-# The command does not inherit the lock, so a process that it leaves behind
-# does not keep it.
-"$@" 9>&-
+# The command inherits descriptor 9 and with it the lock.
+exec "$@"
