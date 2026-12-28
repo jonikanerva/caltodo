@@ -10,21 +10,26 @@ allowBuilds:
   "@swc/core": true
   esbuild: true
 catalog:
-  "@types/node": "26.6.11"
-  "@types/react": "19.3.3"
+  "@types/node": "26.6.12"
+  "@types/react": "19.3.4"
   "@types/react-dom": "19.3.0"
-  "typescript": "7.0.2"
-  "vite": "8.4.0"
+  "typescript": "7.1.2"
+  "vite": "8.4.6"
   "vitest": "5.1.2"
   "zod": "4.6.7"
 # The client generator (@hey-api/openapi-ts 0.99.0) depends on
 # @hey-api/json-schema-ref-parser 1.4.4, which pins js-yaml 4.2.0. That
 # version has GHSA-52cp-r559-cp3m, GHSA-5p4m-2wfm-xmqj, and
-# GHSA-2883-xcg3-v3hh; 4.3.2 fixes all three. Remove this override when the
-# generator depends on a fixed js-yaml (STACK.md §13).
+# GHSA-2883-xcg3-v3hh; 4.3.2 fixes all three. @hey-api/shared 0.5.0 pulls
+# cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, and
+# GHSA-w3gc-668g-rf8f; fixed in 7.1.1) and semver 7.8.4 (GHSA-rfgr-cjwv-66j6;
+# fixed in 7.8.6). Remove each override when the generator depends on a fixed
+# version (STACK.md §13).
 overrides:
-  "@hey-api/json-schema-ref-parser@1.4.4>js-yaml": "4.3.2"
-# pnpm 12.23 asks for approval before a dependency provides agent skills.
+  "@hey-api/json-schema-ref-parser@1.4.4>js-yaml": "4.3.3"
+  "@hey-api/shared@0.5.0>cross-spawn": "7.1.2"
+  "@hey-api/shared@0.5.0>semver": "7.8.6"
+# pnpm 12 asks for approval before a dependency provides agent skills.
 # Deny the skills of @tanstack/react-router: this project uses no agent skills
 # from dependencies.
 permissions:
