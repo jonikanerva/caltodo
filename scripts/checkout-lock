@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # checkout-lock NAME -- COMMAND: run COMMAND while this checkout holds the lock
 # NAME. The lock protects a step that writes shared files of one checkout
-# (STACK.md §3): the build outputs and the SQLx metadata. Other checkouts have
-# their own locks. shlock(1) replaces the lock of a dead process.
+# (STACK.md §3): the build outputs. Other checkouts have their own locks. The
+# kernel releases the lock when COMMAND and its children end, also after a
+# signal. macOS has no flock(1), so Python takes the lock on the descriptor of
+# this shell.
 set -euo pipefail
 [ $# -ge 3 ] && [ "$2" = "--" ] || {
   echo "usage: checkout-lock NAME -- COMMAND" >&2
@@ -13,17 +15,14 @@ shift 2
 root=$(git rev-parse --show-toplevel)
 lock="$root/target/caltodo-locks/$name.lock"
 mkdir -p "$(dirname "$lock")"
-waited=0
-until shlock -f "$lock" -p $$; do
-  if [ "$waited" -eq 0 ]; then echo "checkout-lock: waiting for $name" >&2; fi
-  waited=$((waited + 1))
-  if [ "$waited" -ge 3600 ]; then
-    echo "checkout-lock: timed out waiting for $name" >&2
-    exit 1
-  fi
-  sleep 0.5
-done
-trap 'rm -f "$lock"' EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
-"$@"
+exec 9>>"$lock"
+python3 - "$name" <<'PY'
+import fcntl, sys
+try:
+    fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    print(f"checkout-lock: waiting for {sys.argv[1]}", file=sys.stderr)
+    fcntl.flock(9, fcntl.LOCK_EX)
+PY
+# The command inherits descriptor 9 and with it the lock.
+exec "$@"

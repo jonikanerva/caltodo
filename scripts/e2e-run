@@ -9,6 +9,9 @@
 set -euo pipefail
 : "${CALTODO_DB_CONTAINER:?run through scripts/db.sh with-test-db}"
 : "${DATABASE_URL:?run through scripts/db.sh with-test-db}"
+# The rule of scripts/db.sh: Apple `container` when it is installed, else Docker.
+runtime=container
+command -v container >/dev/null || runtime=docker
 # The server of the run, without a database name.
 server_url=${DATABASE_URL%/*}
 
@@ -23,7 +26,7 @@ mkdir -p "$run_dir"
 pnpm --filter @caltodo/web exec vite build --outDir "$run_dir/web" --emptyOutDir --logLevel warn
 cargo build --release --locked -p caltodo --example e2e_server
 
-container exec "$CALTODO_DB_CONTAINER" psql --host 127.0.0.1 --username postgres \
+"$runtime" exec "$CALTODO_DB_CONTAINER" psql --host 127.0.0.1 --username postgres \
   --dbname postgres --quiet --set ON_ERROR_STOP=1 --command "CREATE DATABASE $database"
 
 # A free port from the system. Another process can take it before the server
